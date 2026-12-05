@@ -9,7 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "audit:dist": "node scripts/audit-dist.mjs dist"
   },
   "dependencies": {
     "astro": "^7.4.12",
