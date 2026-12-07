@@ -41,7 +41,7 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
         <div class="nav-capsule">
           <div class="nav-dropdown">
             <button class="nav-lines-button" type="button" data-dropdown-toggle="nav-menu-left" aria-label="Открыть меню" aria-expanded="false"><span class="brand-lines" aria-hidden="true"><i></i><i></i><i></i></span></button>
-            <nav class="compact-dropdown" id="nav-menu-left" aria-label="Меню сайта" hidden><a href="/">Главная</a><a href="/projects">Проекты</a><a href="/about">Обо мне</a><a href="/links">Ссылки</a><a href="/contact">Контакты</a></nav>
+            <nav class="compact-dropdown" id="nav-menu-left" aria-label="Меню сайта" hidden><a href="/">Главная</a><a href="/projects">Проекты</a><a href="/cryo/" target="_blank" rel="noopener">Сцена ↗</a><a href="/about">Обо мне</a><a href="/links">Ссылки</a><a href="/contact">Контакты</a></nav>
           </div>
           <div class="nav-dropdown">
             <button class="brand" type="button" data-dropdown-toggle="brand-menu" aria-label="Открыть меню главной страницы" aria-expanded="false"><img class="brand-avatar" src={siteConfig.avatar} width="44" height="44" alt="" /><span class="brand-name">ONLY</span><span class="dropdown-caret" aria-hidden="true">⌄</span></button>
@@ -49,6 +49,7 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
           </div>
           <nav class="nav-links" aria-label="Основная навигация">
             <a href="/projects" aria-current={normalizedPath.startsWith('/projects') ? 'page' : undefined}>Проекты</a>
+            <a href="/cryo/" target="_blank" rel="noopener" title="3D-сцена в отдельной вкладке">Сцена ↗</a>
             <a href="/about" aria-current={normalizedPath === '/about' ? 'page' : undefined}>Обо мне</a>
             <a href="/links" aria-current={normalizedPath === '/links' ? 'page' : undefined}>Ссылки</a>
             <a href="/contact" aria-current={normalizedPath === '/contact' ? 'page' : undefined}>Контакты</a>
@@ -56,7 +57,7 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
           <div class="nav-actions">
             {github && <div class="nav-dropdown"><button class="github-mini" type="button" data-dropdown-toggle="github-menu" aria-label="Открыть меню GitHub" aria-expanded="false">↗</button><nav class="compact-dropdown dropdown-right" id="github-menu" aria-label="GitHub" hidden><a href={github.href} target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></div>}
             <button class="icon-btn" id="theme-toggle" type="button" aria-label="Переключить тему">◐</button>
-            <div class="nav-dropdown"><button class="icon-btn menu-toggle" id="menu-toggle" type="button" data-dropdown-toggle="nav-menu-right" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="compact-dropdown dropdown-right" id="nav-menu-right" aria-label="Меню сайта" hidden><a href="/">Главная</a><a href="/projects">Проекты</a><a href="/about">Обо мне</a><a href="/links">Ссылки</a><a href="/contact">Контакты</a></nav></div>
+            <div class="nav-dropdown"><button class="icon-btn menu-toggle" id="menu-toggle" type="button" data-dropdown-toggle="nav-menu-right" aria-label="Открыть меню" aria-expanded="false">☰</button><nav class="compact-dropdown dropdown-right" id="nav-menu-right" aria-label="Меню сайта" hidden><a href="/">Главная</a><a href="/projects">Проекты</a><a href="/cryo/" target="_blank" rel="noopener">Сцена ↗</a><a href="/about">Обо мне</a><a href="/links">Ссылки</a><a href="/contact">Контакты</a></nav></div>
           </div>
         </div>
       </div>
