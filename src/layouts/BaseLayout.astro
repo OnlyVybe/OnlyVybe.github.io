@@ -1,10 +1,12 @@
 ---
 import '../styles/global.css';
+import '../styles/space-bg.css';
 import '../styles/responsive-audit.css';
 import '../styles/music-player.css';
 import '../styles/projects.css';
 import '../styles/responsive-projects.css';
 import { siteConfig, socialLinks } from '../data/site';
+import SpaceBackground from '../components/SpaceBackground.astro';
 const { title = siteConfig.title, description = siteConfig.description, pathname = Astro.url.pathname } = Astro.props;
 const normalizedPath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
 const canonical = new URL(pathname, siteConfig.url).toString();
@@ -36,6 +38,7 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
     </script>
   </head>
   <body>
+    <SpaceBackground />
     <header class="site-header">
       <div class="container nav-shell">
         <div class="nav-capsule">
