@@ -1,28 +1,46 @@
 ---
 /*
- * Космический фон по снимкам (слова-ключи и числа — в docs/background-spec.md).
+ * Космический фон v2 — по снимкам Screnshot/1-3.jpg (разборы в
+ * docs/background-spec.md), но с настоящей фотографической
+ * детализацией: вместо плоских CSS-радиусов туманность рисуется
+ * фрактальным шумом с доменным искажением.
  *
- * Звёздное поле рисуется на canvas ОДИН раз при загрузке и при resize
- * (debounce). Никакого per-frame redraw: фон статичен, анимируется
- * только лёгкое мерцание пары звёзд через opacity на уровне CSS.
+ * Слои (снизу вверх):
+ *   1. База + пылевые облака + якорное свечение hero — canvas,
+ *      фрактальный шум, 8 октав, искажение координат предыдущей
+ *      октавой (domain warping): так получаются волокнистые сгустки
+ *      и провалы, как у реальных туманностей, а не ровные пятна.
+ *      Рисуется один раз, resize — debounce 200 мс.
+ *   2. Звёзды — canvas поверх: три подслоя плотности, цветовые
+ *      вариации (белые, голубоватые, редкие тёплые), диффракционные
+ *      лучи у ярких, якорная звезда.
+ *   3. Мерцание — лёгкий opacity-твиккинг у самых ярких звёзд через
+ *      CSS (prefers-reduced-motion отключает).
+ *   4. Зерно ±5/255 и виньетка — CSS (тоньше, чем было: ±8-10 давали
+ *      видимый «шум JPEG» на градиентах).
  */
 ---
 
-<div class="bg" aria-hidden="true">
+<div class="bg bg-v2" aria-hidden="true">
+  <canvas class="bg-nebula"></canvas>
   <canvas class="bg-stars"></canvas>
   <div class="bg-noise"></div>
   <div class="bg-vignette"></div>
 </div>
 
 <script>
-  const canvas = document.querySelector<HTMLCanvasElement>('.bg-stars');
-  if (!canvas) throw new Error('canvas фона не найден');
+  const nebulaCanvas = document.querySelector<HTMLCanvasElement>('.bg-nebula');
+  const starCanvas = document.querySelector<HTMLCanvasElement>('.bg-stars');
+  if (!nebulaCanvas || !starCanvas) throw new Error('canvas фона не найдены');
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2d-контекст недоступен');
+  const nctx = nebulaCanvas.getContext('2d');
+  const sctx = starCanvas.getContext('2d');
+  if (!nctx || !sctx) throw new Error('2d-контекст недоступен');
 
-  // Детерминированный генератор: кадр воспроизводится один в один,
-  // как на снимках — без Math.random
+  /* ------------------------------------------------------------------
+   * Детерминированный шум. Без Math.random: кадр воспроизводится один
+   * в один, чтобы при перерисовке на resize фон «не перескакивал».
+   * ------------------------------------------------------------------ */
   const hash = (a: number, b = 0): number => {
     let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b + 1, 0x165667b1);
     h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
@@ -31,38 +49,230 @@
     return (h >>> 0) / 4294967296;
   };
 
-  // Карта плотности: максимум в центре-низу (снимок 2 — до 165 звёзд
-  // на ячейку), минимум в верхнем правом углу (51-55) и полоса навигации
-  const density = (nx: number, ny: number): number => {
-    const centerLow = Math.exp(-(((nx - 0.5) ** 2) / 0.16 + ((ny - 0.75) ** 2) / 0.12));
-    const topDark = Math.exp(-(((nx - 0.85) ** 2) / 0.2 + ((ny - 0.1) ** 2) / 0.1));
-    const navBand = ny < 0.12 ? 0.25 : 1;
-    return (0.18 + 0.82 * centerLow - 0.35 * topDark) * navBand;
+  // Градиент value-noise по сетке целочисленных координат
+  const lattice = (ix: number, iy: number, seed: number): number =>
+    hash(ix + seed * 7919, iy - seed * 104729);
+
+  const smooth = (t: number): number => t * t * (3 - 2 * t);
+
+  // Value-noise в точке (x, y) с заданным зерном
+  const noise = (x: number, y: number, seed: number): number => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = smooth(x - ix);
+    const fy = smooth(y - iy);
+    const a = lattice(ix, iy, seed);
+    const b = lattice(ix + 1, iy, seed);
+    const c = lattice(ix, iy + 1, seed);
+    const d = lattice(ix + 1, iy + 1, seed);
+    return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
   };
 
-  const draw = (): void => {
+  // Фрактальный шум: 8 октав, вес 0.55 — типичный lacunarity для
+  // облачной структуры; больше октав — мельче волокна
+  const fbm = (x: number, y: number, seed: number): number => {
+    let value = 0;
+    let amplitude = 0.5;
+    let frequency = 1;
+    let total = 0;
+    for (let octave = 0; octave < 8; octave++) {
+      value += noise(x * frequency, y * frequency, seed + octave * 31) * amplitude;
+      total += amplitude;
+      amplitude *= 0.55;
+      frequency *= 2;
+    }
+    return value / total;
+  };
+
+  /* ------------------------------------------------------------------
+   * Пылевое поле: доменное искажение. Координаты сдвигаются шумом
+   * предыдущей октавы — так прямые слои заворачиваются в волокна и
+   * сгустки, как у реальных облаков пыли. Два прохода: coarse даёт
+   * крупные формы, warp уточняет края.
+   * ------------------------------------------------------------------ */
+  const dust = (x: number, y: number): number => {
+    // Домен 1: сдвиг от первого уровня шума
+    const wx = x + (fbm(x * 0.8 + 5.2, y * 0.8 + 1.3, 11) - 0.5) * 3.2;
+    const wy = y + (fbm(x * 0.8 - 3.7, y * 0.8 - 8.1, 12) - 0.5) * 3.2;
+    // Домен 2: второй сдвиг уже по исказившимся координатам
+    const ux = wx + (fbm(wx * 1.6 + 2.9, wy * 1.6 + 6.4, 13) - 0.5) * 1.4;
+    const uy = wy + (fbm(wx * 1.6 - 7.3, wy * 1.6 + 0.8, 14) - 0.5) * 1.4;
+    return fbm(ux, uy, 15);
+  };
+
+  /* ------------------------------------------------------------------
+   * Палитра туманности из снимков:
+   *   база        #0B060E  (снимок 1)
+   *   тень        #140E15 / #1C1722
+   *   пыль        #241B2E / #3A3E52  (снимки 1 и 3)
+   *   свет        #4E556E  (снимок 3, ядра)
+   * Тёплый подтон справа — снимок 3.
+   * ------------------------------------------------------------------ */
+  type Tint = [number, number, number];
+  const mix = (a: Tint, b: Tint, t: number): Tint => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+
+  const C_DEEP: Tint = [11, 6, 14];      // #0B060E
+  const C_SHADOW: Tint = [20, 14, 21];   // #140E15
+  const C_MID: Tint = [28, 23, 34];      // #1C1722
+  const C_DUST: Tint = [36, 27, 46];     // #241B2E
+  const C_GLOW: Tint = [58, 62, 82];     // #3A3E52
+  const C_LIGHT: Tint = [78, 85, 110];   // #4E556E
+
+  const tintFor = (v: number, warm: number): Tint => {
+    // v ∈ [0,1] — плотность пыли; warm ∈ [0,1] — тёплый сдвиг справа
+    let c = mix(C_DEEP, C_SHADOW, Math.min(1, v * 2.2));
+    c = mix(c, C_MID, Math.max(0, Math.min(1, (v - 0.28) * 3)));
+    c = mix(c, C_DUST, Math.max(0, Math.min(1, (v - 0.45) * 2.6)));
+    c = mix(c, C_GLOW, Math.max(0, Math.min(1, (v - 0.62) * 2.8)));
+    c = mix(c, C_LIGHT, Math.max(0, Math.min(1, (v - 0.8) * 4)));
+    if (warm > 0) {
+      c = mix(c, [c[0] + 14, c[1] + 7, c[2] + 2], warm * 0.5);
+    }
+    return c;
+  };
+
+  /* ------------------------------------------------------------------
+   * Маски по странице:
+   *   - облака сняты с координат снимков: A (30%, 20%) — пурпурная
+   *     дымка снимка 1; B (46%, 42%) — ядро свечения за аватаром
+   *     (снимок 3); C (62%, 78%) — масса снимка 2.
+   *   - яркое ядро за аватаром: радиальное, пик ≤ L 90/255.
+   *   - виньетка-маска: углы темнее на ~30% (между −17% снимка 2
+   *     и ratio 0.38 снимка 3).
+   * ------------------------------------------------------------------ */
+  const gaussian = (nx: number, ny: number, cx: number, cy: number, rx: number, ry: number): number =>
+    Math.exp(-(((nx - cx) ** 2) / (2 * rx * rx) + ((ny - cy) ** 2) / (2 * ry * ry)));
+
+  // Полоса навигации (верхние ~10%) — самая тёмная, звёзд в ней нет
+  const navMask = (ny: number): number => (ny < 0.1 ? 0.25 : 1);
+
+  /* ------------------------------------------------------------------
+   * Отрисовка туманности. Рендер в HALF-разрешение и upscale с
+   * сглаживанием: фрактальный шум на полном 4K-экране дороже, а
+   * плавные облака на половинном масштабе неотличимы (те же
+   * рассуждения, что и у bloom-разрешения в CRYO).
+   * ------------------------------------------------------------------ */
+  const drawNebula = (): void => {
+    const scale = 0.5;
+    const w = Math.max(1, Math.round(window.innerWidth * scale));
+    const h = Math.max(1, Math.round(window.innerHeight * scale));
+    nebulaCanvas.width = w;
+    nebulaCanvas.height = h;
+
+    const image = nctx.createImageData(w, h);
+    const data = image.data;
+
+    // Пиксель в пиксель: шум, маски, палитра — всё в одном проходе
+    for (let py = 0; py < h; py++) {
+      const ny = py / h;
+      for (let px = 0; px < w; px++) {
+        const nx = px / w;
+
+        // Доменное искажение: масштаб 3.4 по обеим осям — облака
+        // крупнее кадра, волокна видны, но не дробятся на мелочь
+        const v = dust(nx * 3.4, ny * 3.4);
+
+        // Тёплый край справа (снимок 3): x > 92%, opacity ≤ 6%
+        const warm = Math.max(0, (nx - 0.92) / 0.08);
+
+        // Базовая яркость из шума: пыль проявляет себя от 0.35
+        const shade = Math.max(0, Math.min(1, (v - 0.35) * 1.9));
+        let color = tintFor(shade, warm);
+
+        /*
+         * Облака: три gauss-маски из координат снимков. Пыль внутри
+         * маски усиливается, вне неё — гаснет: облака «своятся»
+         * вокруг якорных точек, а не лежат ровными пятнами.
+         */
+        const cloudA = gaussian(nx, ny, 0.3, 0.2, 0.24, 0.17) * 0.5;
+        const cloudB = gaussian(nx, ny, 0.46, 0.42, 0.2, 0.15) * 0.38;
+        const cloudC = gaussian(nx, ny, 0.62, 0.78, 0.26, 0.18) * 0.3;
+        const cloud = Math.min(1, cloudA + cloudB + cloudC);
+        color = mix(color, mix(C_GLOW, C_DUST, 0.4), cloud * shade * 0.85);
+
+        /*
+         * Якорное свечение hero: ядро за аватаром. Пик ≤ L 90/255 —
+         * текста на ядре нет, только аватар.
+         */
+        const hero = gaussian(nx, ny, 0.46, 0.42, 0.09, 0.09) * 0.55;
+        color = mix(color, [136, 136, 142], hero * 0.5);
+
+        // Полоса навигации темнее всего (снимок 1: углы → чёрный)
+        const nav = navMask(ny);
+        color = [color[0] * nav, color[1] * nav, color[2] * nav];
+
+        // Виньетка: к углам −30%
+        const vr = Math.hypot((nx - 0.46) * 1.15, (ny - 0.42) * 1.35);
+        const vignette = Math.max(0, 1 - Math.pow(Math.min(1, vr * 1.25), 1.6) * 0.42);
+        color = [color[0] * vignette, color[1] * vignette, color[2] * vignette];
+
+        // Лёгкое зерно ±4/255 прямо в туманность: фон «живой»,
+        // как на снимке 1 (шум ±14 на экспозиции), а не плоский
+        const grain = (hash(px, py) - 0.5) * 8;
+        const i = (py * w + px) * 4;
+        data[i] = Math.max(0, Math.min(255, color[0] + grain));
+        data[i + 1] = Math.max(0, Math.min(255, color[1] + grain));
+        data[i + 2] = Math.max(0, Math.min(255, color[2] + grain * 0.8));
+        data[i + 3] = 255;
+      }
+    }
+
+    // Upscale сглаживанием: canvas сам интерполирует при отрисовке
+    nctx.putImageData(image, 0, 0);
+  };
+
+  /* ------------------------------------------------------------------
+   * Звёздное поле. Плотность по карте снимка 2: максимум в
+   * центре-низу (до 165 звёзд на ячейку), минимум в верхнем правом
+   * углу и в полосе навигации.
+   * ------------------------------------------------------------------ */
+  const density = (nx: number, ny: number): number => {
+    const centerLow = gaussian(nx, ny, 0.5, 0.75, 0.24, 0.2);
+    const topDark = gaussian(nx, ny, 0.85, 0.1, 0.2, 0.12);
+    const navBand = ny < 0.12 ? 0.2 : 1;
+    return Math.max(0, 0.16 + 0.84 * centerLow - 0.4 * topDark) * navBand;
+  };
+
+  // Цвета звёзд из снимков: белые #C7CBE3, голубоватые #B8C6E8,
+  // редкие тёплые #E8D8D4 (1-2% масс, снимок 2)
+  const STAR_COLORS: Array<[number, number, number]> = [
+    [242, 243, 250], // ядра почти белые
+    [199, 203, 227], // холодные #C7CBE3
+    [184, 198, 232], // голубоватые (снимок 1: звёзды #C4C6E1)
+    [232, 216, 212], // тёплые редкие (снимок 2: #514842-оттенок)
+  ];
+
+  const drawStars = (): void => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    starCanvas.width = Math.round(w * dpr);
+    starCanvas.height = Math.round(h * dpr);
+    starCanvas.style.width = `${w}px`;
+    starCanvas.style.height = `${h}px`;
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, w, h);
 
     const area = w * h;
-    // Плотность снимка 2: ~1 звезда на 372 px² в густых зонах, разбавлено
-    const nDust = Math.round(area / 2900);
-    const nMain = Math.round(area / 11000);
-    const nBright = 14;
+    // Плотность снимка 2: ~1 звезда на 372 px² в густых зонах,
+    // разбавленная до ~1/2600 px² в среднем
+    const nDust = Math.round(area / 2600);
+    const nMain = Math.round(area / 9000);
+    const nBright = 18;
 
     // L1 «пыль»: 1 px, opacity 0.25-0.5
     for (let i = 0; i < nDust; i++) {
       const x = hash(i, 1) * w;
       const y = hash(i, 2) * h;
       if (hash(i, 3) > density(x / w, y / h)) continue;
-      ctx.globalAlpha = 0.25 + hash(i, 4) * 0.25;
-      ctx.fillStyle = '#C7CBE3';
-      ctx.fillRect(x, y, 1, 1);
+      const color = STAR_COLORS[hash(i, 6) < 0.9 ? 1 : hash(i, 6) < 0.97 ? 2 : 3];
+      sctx.globalAlpha = 0.25 + hash(i, 4) * 0.25;
+      sctx.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+      sctx.fillRect(x, y, 1, 1);
     }
 
     // L2 «основные»: 1-2 px с мягким ядром, opacity 0.5-0.85
@@ -71,81 +281,111 @@
       const y = hash(i, 12) * h;
       if (hash(i, 13) > density(x / w, y / h)) continue;
       const size = 1 + hash(i, 14);
-      ctx.globalAlpha = 0.5 + hash(i, 15) * 0.35;
-      ctx.fillStyle = '#C7CBE3';
-      ctx.beginPath();
-      ctx.arc(x, y, size / 2, 0, Math.PI * 2);
-      ctx.fill();
+      const color = STAR_COLORS[hash(i, 17) < 0.82 ? 1 : hash(i, 17) < 0.96 ? 2 : 0];
+      sctx.globalAlpha = 0.5 + hash(i, 15) * 0.35;
+      sctx.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+      sctx.beginPath();
+      sctx.arc(x, y, size / 2, 0, Math.PI * 2);
+      sctx.fill();
     }
 
-    // L3 «яркие»: 2-3 px + гало 6-10 px; 2 из них — тёплые #E8D8D4
+    /*
+     * L3 «яркие»: 2-3 px + гало 6-12 px, у части — диффракционные
+     * лучи (4 штуки, длина ≤ 24 px, opacity ≤ 0.35): как у снимка 1,
+     * где единственный клиппинг-пиксель даёт голубое свечение.
+     * Две из них — тёплые.
+     */
     for (let i = 0; i < nBright; i++) {
       const x = hash(i, 21) * w;
       const y = hash(i, 22) * h;
       const warm = i < 2;
+      const color = warm ? STAR_COLORS[3] : i % 3 === 0 ? STAR_COLORS[2] : STAR_COLORS[0];
       const size = 2 + hash(i, 23);
-      ctx.globalAlpha = 0.55 + hash(i, 24) * 0.3;
+      sctx.globalAlpha = 0.55 + hash(i, 24) * 0.3;
+
       // Гало
-      const halo = ctx.createRadialGradient(x, y, 0, x, y, 6 + hash(i, 25) * 4);
-      halo.addColorStop(0, warm ? 'rgba(232,216,212,0.5)' : 'rgba(199,203,227,0.5)');
+      const halo = sctx.createRadialGradient(x, y, 0, x, y, 6 + hash(i, 25) * 6);
+      halo.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},0.5)`);
       halo.addColorStop(1, 'transparent');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
-      ctx.fill();
+      sctx.fillStyle = halo;
+      sctx.beginPath();
+      sctx.arc(x, y, 12, 0, Math.PI * 2);
+      sctx.fill();
+
+      // Лучи — только у холодных ярких, не у всех: «дорогой» элемент
+      if (!warm && hash(i, 27) < 0.6) {
+        sctx.globalAlpha = 0.28;
+        sctx.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},0.8)`;
+        sctx.lineWidth = 1;
+        for (let k = 0; k < 4; k++) {
+          const angle = (Math.PI / 2) * k + Math.PI / 8 + hash(i, 28 + k) * 0.2;
+          const len = 10 + hash(i, 31) * 14;
+          sctx.beginPath();
+          sctx.moveTo(x + Math.cos(angle) * 3, y + Math.sin(angle) * 3);
+          sctx.lineTo(x + Math.cos(angle) * (3 + len), y + Math.sin(angle) * (3 + len));
+          sctx.stroke();
+        }
+      }
+
       // Ядро
-      ctx.fillStyle = warm ? '#E8D8D4' : '#F2F3FA';
-      ctx.beginPath();
-      ctx.arc(x, y, size / 2, 0, Math.PI * 2);
-      ctx.fill();
+      sctx.globalAlpha = 1;
+      sctx.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+      sctx.beginPath();
+      sctx.arc(x, y, size / 2, 0, Math.PI * 2);
+      sctx.fill();
     }
 
     /*
-     * Якорная звезда — отличительная черта снимка 1: точка у (27%, 92%),
-     * почти белый core, голубоватое гало и четыре дифракционных луча.
-     * Единственный «дорогой» элемент фона, его яркость выше остальных
+     * Якорная звезда — отличительная черта снимка 1: точка у
+     * (27%, 92%), почти белый core #F2F3FA, голубоватое гало
+     * #B8BBD7 и четыре дифракционных луча. Единственный «громкой»
+     * элемент фона — весь остальной кадр держится тише.
      */
     const ax = w * 0.27;
     const ay = h * 0.92;
-    const anchorHalo = ctx.createRadialGradient(ax, ay, 0, ax, ay, 22);
-    anchorHalo.addColorStop(0, 'rgba(184,187,215,0.55)');
-    anchorHalo.addColorStop(0.4, 'rgba(184,187,215,0.18)');
+    const anchorHalo = sctx.createRadialGradient(ax, ay, 0, ax, ay, 26);
+    anchorHalo.addColorStop(0, 'rgba(184,187,215,0.6)');
+    anchorHalo.addColorStop(0.35, 'rgba(184,187,215,0.22)');
     anchorHalo.addColorStop(1, 'transparent');
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = anchorHalo;
-    ctx.beginPath();
-    ctx.arc(ax, ay, 22, 0, Math.PI * 2);
-    ctx.fill();
+    sctx.globalAlpha = 1;
+    sctx.fillStyle = anchorHalo;
+    sctx.beginPath();
+    sctx.arc(ax, ay, 26, 0, Math.PI * 2);
+    sctx.fill();
 
-    // Лучи: 4 штуки, длина ≤ 24 px, opacity ≤ 0.35
-    ctx.globalAlpha = 0.3;
-    ctx.strokeStyle = 'rgba(242,243,250,0.8)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      const angle = (Math.PI / 2) * i + Math.PI / 8;
-      const len = 12 + hash(i, 31) * 12;
-      ctx.beginPath();
-      ctx.moveTo(ax + Math.cos(angle) * 3, ay + Math.sin(angle) * 3);
-      ctx.lineTo(ax + Math.cos(angle) * (3 + len), ay + Math.sin(angle) * (3 + len));
-      ctx.stroke();
+    sctx.globalAlpha = 0.32;
+    sctx.strokeStyle = 'rgba(242,243,250,0.85)';
+    sctx.lineWidth = 1;
+    for (let k = 0; k < 4; k++) {
+      const angle = (Math.PI / 2) * k + Math.PI / 8;
+      const len = 14 + hash(k, 33) * 10;
+      sctx.beginPath();
+      sctx.moveTo(ax + Math.cos(angle) * 3.5, ay + Math.sin(angle) * 3.5);
+      sctx.lineTo(ax + Math.cos(angle) * (3.5 + len), ay + Math.sin(angle) * (3.5 + len));
+      sctx.stroke();
     }
 
-    // Ядро
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#F2F3FA';
-    ctx.beginPath();
-    ctx.arc(ax, ay, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.globalAlpha = 1;
+    sctx.globalAlpha = 1;
+    sctx.fillStyle = '#F2F3FA';
+    sctx.beginPath();
+    sctx.arc(ax, ay, 1.8, 0, Math.PI * 2);
+    sctx.fill();
   };
 
-  draw();
+  /* ------------------------------------------------------------------
+   * Запуск: туманность и звёзды рисуются один раз. На resize —
+   * debounce 200 мс, чтобы при перетаскивании окна фон не дёргался.
+   * ------------------------------------------------------------------ */
+  const drawAll = (): void => {
+    drawNebula();
+    drawStars();
+  };
 
-  // Перерисовка только при resize, с задержкой — фон статичен
+  drawAll();
+
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(draw, 200);
+    resizeTimer = setTimeout(drawAll, 200);
   });
 </script>
