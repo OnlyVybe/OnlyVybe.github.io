@@ -21,7 +21,7 @@
  */
 ---
 
-<div class="bg bg-v2" aria-hidden="true">
+<div class="bg bg-v2" style="position:fixed;inset:0;z-index:-1;pointer-events:none;" aria-hidden="true">
   <canvas class="bg-nebula"></canvas>
   <canvas class="bg-stars"></canvas>
   <div class="bg-noise"></div>
@@ -381,11 +381,14 @@
     drawStars();
   };
 
-  drawAll();
+  if (!(window as unknown as { __onlySpaceBgDrawn?: boolean }).__onlySpaceBgDrawn) {
+    (window as unknown as { __onlySpaceBgDrawn?: boolean }).__onlySpaceBgDrawn = true;
+    drawAll();
 
-  let resizeTimer: ReturnType<typeof setTimeout> | undefined;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(drawAll, 200);
-  });
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(drawAll, 200);
+    });
+  }
 </script>

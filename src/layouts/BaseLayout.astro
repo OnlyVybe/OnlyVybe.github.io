@@ -161,9 +161,16 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
       document.addEventListener('astro:page-load', initOnlyLayout);
     </script>
     <style is:global>
-      html,
-      body {
-        background-color: #0B0C0E !important;
+      html {
+        background-color: #0B0C0E;
+      }
+      body,
+      main {
+        background: transparent !important;
+      }
+      ::view-transition-old(root),
+      ::view-transition-new(root) {
+        animation: none !important;
       }
       @media (min-width: 901px) {
         .nav-mobile-only,
