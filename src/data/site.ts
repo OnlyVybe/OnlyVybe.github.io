@@ -17,8 +17,8 @@ export const projects = [
     category: 'Software' as ProjectCategory,
     description: '100% офлайн Android-конструктор музыкальных викторин: свои треки, аудио через SAF, подсказки, номинации и JSON-сценарии.',
     technologies: ['Kotlin', 'Jetpack Compose', 'Material 3', 'Android'],
-    status: 'Публичный проект · v1.0 (debug APK)',
-    badge: 'MIT · v1.0',
+    status: 'MIT · v1.1 (подписанный release APK)',
+    badge: 'MIT · v1.1',
     github: 'https://github.com/OnlyVybe/music-quiz-builder',
     toolUrl: '/quiz-builder',
     toolLabel: 'Открыть веб-конструктор JSON',
@@ -31,10 +31,10 @@ export const projects = [
     ],
     previewAlt: 'Главный экран Music Quiz Builder в тёмной теме',
     previewKind: 'collage',
-    previewNote: 'В репозитории и APK нет встроенной музыки — всё добавляет пользователь. Релиз v1.0 содержит app-debug.apk (15,9 МБ).',
+    previewNote: 'В репозитории и APK нет встроенной музыки — всё добавляет пользователь. Релиз v1.1 содержит подписанный release APK (Releases v1.1).',
     problem: 'Нужен простой офлайн-инструмент для проведения музыкальных квизов без интернета, рекламы и привязки к чужому плейлисту.',
     functionality: ['Конструктор раундов с категориями и текстовыми подсказками', 'Привязка локальных аудиофайлов через Android SAF', 'Экспорт и импорт сценариев в формате JSON (без аудио)', 'Тёмная и светлая темы, fade-out, Топ-3, номинации и график лидеров'],
-    limitations: 'В релизе v1.0 опубликован unsigned/debug APK (app-debug.apk, 15,9 МБ). Встроенной музыки нет.'
+    limitations: 'В релизе v1.1 опубликован подписанный release APK (встроенной музыки нет — треки добавляет сам пользователь).'
   },
   {
     slug: 'cleanyourtv-kivi-24h600gr',
