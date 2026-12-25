@@ -1,23 +1,33 @@
 * { box-sizing: border-box; }
 :root {
   color-scheme: dark;
-  --bg: #0b1020;
-  --bg-soft: #10172b;
-  --surface: #17213a;
-  --surface-raised: #202d4d;
+  /* ONLY Design System tokens */
+  --bg-space: #0B0C0E;
+  --surface-card: #121417;
+  --border-subtle: #1C1F22;
+  --surface-hover: #2A2E33;
+  --text-muted: #8A949D;
+  --text-primary: #C7CDD3;
+  --text-heading: #FFFFFF;
+  --accent-violet: #8B5CF6;
+
+  --bg: var(--bg-space);
+  --bg-soft: #101216;
+  --surface: var(--surface-card);
+  --surface-raised: var(--surface-hover);
   --surface-blue: #132b4a;
   --surface-lavender: #292447;
-  --text: #f4f7ff;
-  --text-2: #c4cde2;
-  --muted: #8f9bb7;
-  --accent: #b7a1ff;
-  --accent-hover: #d0c1ff;
+  --text: var(--text-heading);
+  --text-2: var(--text-primary);
+  --muted: var(--text-muted);
+  --accent: var(--accent-violet);
+  --accent-hover: #a78bfa;
   --accent-soft: #4e4381;
   --blue: #74c9ee;
   --blue-soft: #214d70;
   --lavender: #d7ccff;
   --gold: #d5b878;
-  --border: #334363;
+  --border: var(--border-subtle);
   --success: #58bf94;
   --danger: #e87583;
   --max: 1160px;
@@ -25,7 +35,18 @@
   --shadow: 0 20px 60px rgba(0,0,0,.25);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-:root[data-theme='light'] { color-scheme: light; --bg:#f5f7fc; --bg-soft:#eaf0f8; --surface:#ffffff; --surface-raised:#f3f0ff; --surface-blue:#eaf5fc; --surface-lavender:#f0ecff; --text:#1d2740; --text-2:#50607b; --muted:#74819a; --accent:#6549b5; --accent-hover:#50379d; --accent-soft:#ddd4ff; --blue:#1978a8; --blue-soft:#d8edf8; --lavender:#5b4aa0; --gold:#997735; --border:#d4ddec; --shadow:0 20px 60px rgba(39,59,100,.12); }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-space: #F4F6F9;
+  --surface-card: #FFFFFF;
+  --border-subtle: #DCE1E8;
+  --surface-hover: #EEF1F6;
+  --text-muted: #5E6875;
+  --text-primary: #2B3340;
+  --text-heading: #0F172A;
+  --accent-violet: #7C3AED;
+  --bg:#f5f7fc; --bg-soft:#eaf0f8; --surface:#ffffff; --surface-raised:#f3f0ff; --surface-blue:#eaf5fc; --surface-lavender:#f0ecff; --text:#1d2740; --text-2:#50607b; --muted:#74819a; --accent:#6549b5; --accent-hover:#50379d; --accent-soft:#ddd4ff; --blue:#1978a8; --blue-soft:#d8edf8; --lavender:#5b4aa0; --gold:#997735; --border:#d4ddec; --shadow:0 20px 60px rgba(39,59,100,.12);
+}
 html { scroll-behavior: smooth; }
 body { margin:0; background:var(--bg); color:var(--text); line-height:1.6; }
 a { color:inherit; text-decoration:none; }

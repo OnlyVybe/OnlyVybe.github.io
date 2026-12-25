@@ -2,11 +2,155 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import OnlyVisual from '../components/OnlyVisual.astro';
 import { siteConfig, technologies } from '../data/site';
+
+const qualityPrinciples = [
+  {
+    number: '01',
+    title: 'Offline-first & Privacy-first',
+    text: 'Минимум разрешений и внешних зависимостей.'
+  },
+  {
+    number: '02',
+    title: 'Завершённость важнее количества',
+    text: 'Один доведённый релиз лучше пяти черновиков.'
+  },
+  {
+    number: '03',
+    title: 'Честная документация',
+    text: 'Открыто фиксировать ограничения, версии и риски.'
+  },
+  {
+    number: '04',
+    title: 'Обратимость',
+    text: 'Все изменения и инструкции можно проверить и откатить.'
+  }
+];
 ---
-<BaseLayout title={`Обо мне — ${siteConfig.name}`} description="Профессиональный профиль ONLY / OnlyVybe.">
-  <div class="container about-hero"><div class="about-hero-copy"><p class="eyebrow">Profile / {siteConfig.handle}</p><h1>Системы с ясной целью.</h1><p class="lead">Независимый разработчик, который создаёт практичные программные инструменты, исследует AI и собирает цифровые процессы вокруг реальных задач.</p></div><picture><source srcset="/images/only-personal-avatar.webp" type="image/webp" /><img class="about-avatar" src={siteConfig.avatar} width="1254" height="1254" decoding="async" alt="Персональный иллюстрированный аватар ONLY: персонаж с длинными синими волосами и белой птицей на тёмном фоне" /></picture></div>
-  <section class="section"><div class="container grid-2"><div><p class="eyebrow">Approach</p><h2>Как я работаю</h2></div><div class="prose"><p>В основе работы — аккуратность, системность и уважение к ограничениям. Сначала формулирую задачу, затем выбираю минимальный набор технологий, который даёт устойчивый результат.</p><p>Публичные проекты сопровождаются документацией и понятными инструкциями. Эксперименты остаются экспериментами, пока не доказали практическую пользу.</p></div></div></section>
-  <section class="section visual-section"><div class="container visual-layout visual-layout-identity"><div><p class="eyebrow">Brand identity</p><h2>Имя как материальный знак.</h2><p class="lead">Графитовая объёмная форма ONLY — спокойный акцент бренда без игровой перегрузки.</p></div><OnlyVisual variant="identity" /></div></section>
-  <section class="section"><div class="container grid-2"><div class="card"><p class="eyebrow">Interests</p><h3>Области интереса</h3><p>Локальные языковые модели, персональные цифровые помощники, автоматизация, Smart TV, приватность, техническая документация и цифровое предпринимательство.</p></div><div class="card"><p class="eyebrow">Stack</p><h3>Рабочий инструментарий</h3><div class="tags">{technologies.map(t => <span class="tag">{t}</span>)}</div></div></div></section>
-  <section class="section"><div class="container"><div class="card"><p class="eyebrow">Principles</p><h2 style="max-width:700px">Технологии важны тогда, когда делают следующий шаг понятнее.</h2><div class="principles"><span>Документировать решения</span><span>Сохранять обратимость</span><span>Проверять публичность</span></div></div></div></section>
+
+<BaseLayout
+  title={`Обо мне — ${siteConfig.name}`}
+  description="ONLY — независимый разработчик практичных офлайн-инструментов, Android-приложений, автоматизации и руководств по цифровой приватности."
+>
+  <div class="container about-hero">
+    <div class="about-hero-copy">
+      <p class="eyebrow">Profile / {siteConfig.handle}</p>
+      <h1>Системы с ясной целью.</h1>
+      <p class="lead">
+        Я создаю программные инструменты, которые решают конкретные задачи без лишней сложности, рекламы и навязчивых подписок. В основе каждого проекта — предсказуемость, обратимость изменений, чистая документация и уважение к приватности пользователя. ONLY — это не витрина модных технологий ради технологий, а живая мастерская практичных решений: от автономных мобильных приложений и веб-утилит до руководств по настройке домашних устройств.
+      </p>
+    </div>
+    <picture>
+      <source srcset="/images/only-personal-avatar.webp" type="image/webp" />
+      <img
+        class="about-avatar"
+        src={siteConfig.avatar}
+        width="1254"
+        height="1254"
+        decoding="async"
+        alt="Персональный иллюстрированный аватар ONLY: персонаж с длинными синими волосами и белой птицей на тёмном фоне"
+      />
+    </picture>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Principles</p>
+          <h2>4 принципа качества ONLY</h2>
+        </div>
+        <p>Ориентиры, по которым оценивается каждый публичный релиз и руководство.</p>
+      </div>
+      <div class="principles-grid">
+        {qualityPrinciples.map((item) => (
+          <article class="principle-card">
+            <span class="principle-number">{item.number}</span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section visual-section">
+    <div class="container visual-layout visual-layout-identity">
+      <div>
+        <p class="eyebrow">Brand identity</p>
+        <h2>Имя как материальный знак.</h2>
+        <p class="lead">Графитовая объёмная форма ONLY — спокойный акцент бренда без игровой перегрузки.</p>
+      </div>
+      <OnlyVisual variant="identity" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid-2">
+      <div class="card">
+        <p class="eyebrow">Interests</p>
+        <h3>Области интереса</h3>
+        <p>Локальные языковые модели, персональные цифровые помощники, автоматизация, Smart TV, приватность, техническая документация и цифровое предпринимательство.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Stack</p>
+        <h3>Рабочий инструментарий</h3>
+        <div class="tags">{technologies.map((t) => <span class="tag">{t}</span>)}</div>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .principle-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.35rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .principle-card:hover {
+      border-color: var(--accent-violet);
+    }
+
+    .principle-number {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--accent-violet);
+      letter-spacing: 0.08em;
+    }
+
+    .principle-card h3 {
+      margin: 0;
+      color: var(--text-heading);
+      font-size: 1.15rem;
+    }
+
+    .principle-card p {
+      margin: 0;
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 720px) {
+      .principles-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .principle-card {
+        transition: none;
+      }
+    }
+  </style>
 </BaseLayout>
