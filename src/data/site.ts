@@ -12,6 +12,25 @@ export type ProjectCategory = 'Software' | 'AI' | 'Automation' | 'Bots' | 'Smart
 
 export const projects = [
   {
+    slug: 'music-quiz-builder',
+    title: 'Music Quiz Builder',
+    category: 'Software' as ProjectCategory,
+    description: '100% офлайн Android-конструктор музыкальных викторин: свои треки, аудио через SAF, подсказки, номинации и JSON-сценарии.',
+    technologies: ['Kotlin', 'Jetpack Compose', 'Material 3', 'Android'],
+    status: 'Публичный проект · v1.0 (debug APK)',
+    github: 'https://github.com/OnlyVybe/music-quiz-builder',
+    toolUrl: '/quiz-builder',
+    toolLabel: 'Открыть веб-конструктор JSON',
+    featured: true,
+    preview: '/images/projects/music-quiz-builder/01_home_dark.png',
+    previewAlt: 'Главный экран Music Quiz Builder в тёмной теме',
+    previewKind: 'image',
+    previewNote: 'В репозитории и APK нет встроенной музыки — всё добавляет пользователь. Релиз v1.0 содержит app-debug.apk (15,9 МБ).',
+    problem: 'Нужен простой офлайн-инструмент для проведения музыкальных квизов без интернета, рекламы и привязки к чужому плейлисту.',
+    functionality: ['Конструктор раундов с категориями и текстовыми подсказками', 'Привязка локальных аудиофайлов через Android SAF', 'Экспорт и импорт сценариев в формате JSON (без аудио)', 'Тёмная и светлая темы, fade-out, Топ-3, номинации и график лидеров'],
+    limitations: 'В релизе v1.0 опубликован unsigned/debug APK (app-debug.apk, 15,9 МБ). Встроенной музыки нет.'
+  },
+  {
     slug: 'cleanyourtv-kivi-24h600gr',
     title: 'CleanYourTV для KIVI 24H600GR',
     category: 'Smart TV' as ProjectCategory,
@@ -20,10 +39,10 @@ export const projects = [
     status: 'Публичный проект',
     github: 'https://github.com/OnlyVybe/cleanyourtv-kivi-24h600gr',
     featured: true,
-    preview: 'https://raw.githubusercontent.com/OnlyVybe/cleanyourtv-kivi-24h600gr/main/screenshots/before-after.png',
+    preview: '/images/projects/kivi-before-after.png',
     previewAlt: 'До и после: стоковый лончер KIVI и новый домашний экран Apple TV-style',
     previewKind: 'image',
-    previewNote: 'Реальный screenshot из публичного README проекта.',
+    previewNote: 'Локальная копия screenshot из публичного README проекта.',
     functionality: ['Документация модели и платформы', 'Инструкции по обратимым настройкам', 'Резервное копирование и восстановление'],
     limitations: 'Совместимость и результат зависят от конкретной модели и версии прошивки; актуальные условия описаны в репозитории.'
   },
@@ -76,4 +95,4 @@ export const focusAreas = [
   { number: '04', title: 'Privacy', text: 'Настройки, документация и контроль цифровой среды.' },
 ];
 
-export const technologies = ['Python', 'Java', 'PowerShell', 'Bash', 'AI / LLM', 'Telegram Bots', 'Android TV', 'Tizen', 'webOS', 'Technical Writing'];
+export const technologies = ['Kotlin', 'Jetpack Compose', 'Python', 'TypeScript', 'PowerShell', 'Bash', 'AI / LLM', 'Android', 'Tizen', 'webOS', 'Technical Writing'];

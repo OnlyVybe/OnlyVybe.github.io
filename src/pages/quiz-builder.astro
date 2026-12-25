@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="JSON-конструктор для Music Quiz Builder — ONLY"
+  description="Локальный браузерный генератор JSON-сценариев для офлайн Android-приложения Music Quiz Builder."
+>
+  <main class="container" style="padding: 4rem 1.25rem 5rem; max-width: 860px; margin: 0 auto;">
+    <p style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; color: #8A949D; letter-spacing: 0.08em; text-transform: uppercase;">
+      01 — Tool / Client-side
+    </p>
+    <h1 style="font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; color: #FFFFFF; margin: 0.4rem 0 0.75rem;">
+      JSON-конструктор сценариев
+    </h1>
+    <p style="color: #C7CDD3; line-height: 1.6; margin-bottom: 1.75rem;">
+      Подготовьте структуру квиза для <a href="/projects/music-quiz-builder/" style="color: #8B5CF6;">Music Quiz Builder</a> прямо в браузере.
+      Все данные обрабатываются локально — ничего не отправляется на сервер. Аудиофайлы привязываются уже в Android-приложении.
+    </p>
+
+    <section style="background: #121417; border: 1px solid #1C1F22; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem;">
+      <h2 style="font-size: 1rem; color: #FFFFFF; margin: 0 0 0.9rem;">Параметры квиза</h2>
+      <div style="display: grid; gap: 0.75rem;">
+        <label style="display: grid; gap: 0.3rem; color: #8A949D; font-size: 0.85rem;">
+          Название игры
+          <input id="qb-title" type="text" value="Музыкальный квиз" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.95rem;" />
+        </label>
+        <label style="display: grid; gap: 0.3rem; color: #8A949D; font-size: 0.85rem;">
+          Подзаголовок
+          <input id="qb-subtitle" type="text" value="Создайте свой плейлист и играйте с друзьями" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.95rem;" />
+        </label>
+        <label style="display: grid; gap: 0.3rem; color: #8A949D; font-size: 0.85rem;">
+          Текст правил
+          <textarea id="qb-rules" rows="3" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem; font-size: 0.95rem; resize: vertical;">1. Включите фрагмент трека.
+2. Участники называют песню и/или исполнителя.
+3. При необходимости откройте текстовую подсказку.
+4. Отметьте галочками тех, кто угадал.</textarea>
+        </label>
+      </div>
+    </section>
+
+    <section style="background: #121417; border: 1px solid #1C1F22; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem;">
+      <h2 style="font-size: 1rem; color: #FFFFFF; margin: 0 0 0.9rem;">Добавить раунд</h2>
+      <div style="display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <input id="tr-title" type="text" placeholder="Название трека *" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem;" />
+        <input id="tr-artist" type="text" placeholder="Исполнитель" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem;" />
+        <input id="tr-year" type="number" placeholder="Год (например, 2005)" min="1900" max="2100" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem;" />
+        <input id="tr-category" type="text" placeholder="Категория (Rock, Pop...)" style="background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem;" />
+      </div>
+      <textarea id="tr-hint" rows="2" placeholder="Текстовая подсказка (необязательно)" style="width: 100%; box-sizing: border-box; margin-top: 0.75rem; background: #0B0C0E; border: 1px solid #2A2E33; border-radius: 10px; color: #FFFFFF; padding: 0.65rem 0.8rem; resize: vertical;"></textarea>
+      <div style="display: flex; gap: 0.75rem; margin-top: 0.85rem; flex-wrap: wrap;">
+        <button id="btn-add" type="button" style="background: #8B5CF6; color: #FFFFFF; border: none; border-radius: 10px; padding: 0.65rem 1.15rem; font-weight: 600; cursor: pointer;">
+          + Добавить раунд
+        </button>
+        <button id="btn-download" type="button" style="background: #1C1F22; color: #FFFFFF; border: 1px solid #2A2E33; border-radius: 10px; padding: 0.65rem 1.15rem; font-weight: 600; cursor: pointer;">
+          Скачать JSON
+        </button>
+      </div>
+    </section>
+
+    <section style="background: #121417; border: 1px solid #1C1F22; border-radius: 16px; padding: 1.25rem;">
+      <h2 style="font-size: 1rem; color: #FFFFFF; margin: 0 0 0.75rem;">
+        Список раундов (<span id="tr-count">0</span>)
+      </h2>
+      <ul id="tr-list" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem;"></ul>
+      <p id="tr-empty" style="color: #8A949D; font-size: 0.9rem; margin: 0;">Пока пусто — добавьте первый раунд выше.</p>
+    </section>
+  </main>
+
+  <script is:inline>
+    const tracks = [];
+    const listEl = document.getElementById('tr-list');
+    const emptyEl = document.getElementById('tr-empty');
+    const countEl = document.getElementById('tr-count');
+
+    function render() {
+      countEl.textContent = String(tracks.length);
+      emptyEl.style.display = tracks.length === 0 ? 'block' : 'none';
+      listEl.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const li = document.createElement('li');
+        li.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding:0.65rem 0.85rem;background:#0B0C0E;border:1px solid #1C1F22;border-radius:10px;color:#C7CDD3;';
+        const meta = [t.artist, t.year ? `(${t.year})` : '', t.category ? `[${t.category}]` : ''].filter(Boolean).join(' ');
+        const info = document.createElement('div');
+        info.innerHTML = `<strong style="color:#FFFFFF;">${idx + 1}. </strong>`;
+        const titleSpan = document.createElement('span');
+        titleSpan.style.color = '#FFFFFF';
+        titleSpan.textContent = t.title;
+        info.appendChild(titleSpan);
+        if (meta) {
+          const metaSpan = document.createElement('span');
+          metaSpan.style.cssText = 'color:#8A949D;font-size:0.85rem;margin-left:0.5rem;';
+          metaSpan.textContent = meta;
+          info.appendChild(metaSpan);
+        }
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = 'Удалить';
+        del.style.cssText = 'background:transparent;color:#8A949D;border:1px solid #2A2E33;border-radius:8px;padding:0.3rem 0.65rem;cursor:pointer;font-size:0.8rem;';
+        del.addEventListener('click', () => { tracks.splice(idx, 1); render(); });
+        li.append(info, del);
+        listEl.appendChild(li);
+      });
+    }
+
+    document.getElementById('btn-add').addEventListener('click', () => {
+      const titleInput = document.getElementById('tr-title');
+      const title = titleInput.value.trim();
+      if (!title) { titleInput.focus(); return; }
+      const yearRaw = parseInt(document.getElementById('tr-year').value, 10);
+      tracks.push({
+        id: 't-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        title,
+        artist: document.getElementById('tr-artist').value.trim(),
+        year: Number.isFinite(yearRaw) && yearRaw > 0 ? yearRaw : null,
+        category: document.getElementById('tr-category').value.trim(),
+        hint: document.getElementById('tr-hint').value.trim()
+      });
+      titleInput.value = '';
+      document.getElementById('tr-artist').value = '';
+      document.getElementById('tr-year').value = '';
+      document.getElementById('tr-category').value = '';
+      document.getElementById('tr-hint').value = '';
+      render();
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const payload = {
+        format: 'music-quiz-builder-v1',
+        meta: {
+          title: document.getElementById('qb-title').value.trim() || 'Музыкальный квиз',
+          subtitle: document.getElementById('qb-subtitle').value.trim(),
+          rulesText: document.getElementById('qb-rules').value.trim()
+        },
+        tracks
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'music-quiz.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</BaseLayout>
