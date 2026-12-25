@@ -461,8 +461,16 @@ const categoryDescriptions: Record<string, string> = {
       let visible = 0;
       cards.forEach((card) => {
         const show = activeFilter === 'Все' || card.dataset.category === activeFilter;
-        card.hidden = !show;
-        if (show) visible += 1;
+        if (show) {
+          card.hidden = false;
+          card.removeAttribute('aria-hidden');
+          card.style.removeProperty('display');
+          visible += 1;
+        } else {
+          card.hidden = true;
+          card.setAttribute('aria-hidden', 'true');
+          card.style.setProperty('display', 'none', 'important');
+        }
       });
       if (count) count.textContent = `Показано проектов: ${visible}`;
       if (description) description.textContent = descriptions[activeFilter] || '';

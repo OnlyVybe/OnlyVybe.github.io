@@ -102,7 +102,12 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
     </script>
     <style is:global>
       @media (min-width: 901px) {
-        .nav-mobile-only { display: none !important; }
+        .nav-mobile-only,
+        .nav-lines-button,
+        .menu-toggle,
+        #menu-toggle {
+          display: none !important;
+        }
       }
     </style>
   </body>
