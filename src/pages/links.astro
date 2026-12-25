@@ -1,12 +1,46 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig, projects } from '../data/site';
+
 const links = [
-  { label: 'GitHub OnlyVybe', meta: 'Все публичные разработки', href: 'https://github.com/OnlyVybe', icon: 'GH' },
-  ...projects.map((project) => ({ label: project.title, meta: 'Открытый репозиторий проекта', href: project.github, icon: '↗' }))
+  { label: 'GitHub OnlyVybe', meta: 'Все публичные разработки', href: 'https://github.com/OnlyVybe', icon: 'GH', external: true },
+  { label: 'Веб-конструктор JSON (Music Quiz Builder)', meta: 'Локальный браузерный инструмент', href: '/quiz-builder', icon: 'JSON', external: false },
+  ...projects.map((project) => ({ label: project.title, meta: 'Открытый репозиторий проекта', href: project.github, icon: '↗', external: true }))
 ];
 ---
-<BaseLayout title={`Ссылки — ${siteConfig.name}`} description="Публичный профиль и открытые репозитории ONLY.">
-  <div class="container page-intro"><p class="eyebrow">Public channels</p><h1>Ссылки</h1><p class="lead">GitHub-профиль и все три открытых репозитория — в одном месте.</p></div>
-  <section class="section"><div class="container"><div class="section-head"><div><p class="eyebrow">Разработка и технологии</p><h2>Открытые ресурсы</h2></div><p>Каждая карточка ведёт прямо на соответствующую страницу GitHub.</p></div><div class="link-groups">{links.map(link => <a class="link-row" href={link.href} target="_blank" rel="noopener noreferrer"><span class="social-icon social-github" aria-hidden="true">{link.icon}</span><span class="link-copy"><strong>{link.label}</strong><span class="link-meta">{link.meta}</span></span><span class="link-arrow" aria-hidden="true">Открыть ↗</span></a>)}</div></div></section>
+
+<BaseLayout title={`Ссылки — ${siteConfig.name}`} description="Личный профиль, открытые репозитории и веб-инструменты ONLY.">
+  <div class="container page-intro">
+    <p class="eyebrow">Public channels</p>
+    <h1>Ссылки</h1>
+    <p class="lead">Личный профиль, открытые репозитории и веб-инструменты — в одном месте.</p>
+  </div>
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Разработка и технологии</p>
+          <h2>Открытые ресурсы</h2>
+        </div>
+        <p>Прямые ссылки на репозитории GitHub и встроенные инструменты сайта.</p>
+      </div>
+      <div class="link-groups">
+        {links.map((link) => (
+          <a
+            class="link-row"
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}
+          >
+            <span class="social-icon social-github" aria-hidden="true">{link.icon}</span>
+            <span class="link-copy">
+              <strong>{link.label}</strong>
+              <span class="link-meta">{link.meta}</span>
+            </span>
+            <span class="link-arrow" aria-hidden="true">{link.external ? 'Открыть ↗' : 'Открыть →'}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
 </BaseLayout>
