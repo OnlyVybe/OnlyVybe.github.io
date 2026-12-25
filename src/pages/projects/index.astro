@@ -1,45 +1,479 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { projects, siteConfig } from '../../data/site';
-const categories = ['Все', 'Smart TV', 'Privacy'];
+
+const categories = ['Все', 'Software', 'Smart TV', 'Privacy'];
 const categoryDescriptions: Record<string, string> = {
-  'Все': 'Все три подтверждённых публичных проекта.',
-  'Smart TV': 'CleanYourTV для KIVI 24H600GR — отдельная полноразмерная карточка.',
-  Privacy: 'Два проекта приватности: Samsung UE32N5300 и LG 43LJ595V-ZD.'
+  'Все': 'Все публичные проекты, утилиты и руководства.',
+  Software: 'Офлайн-приложения и программные инструменты.',
+  'Smart TV': 'Инструменты настройки и оптимизации Android TV.',
+  Privacy: 'Руководства по приватности, ограничению рекламы и DNS.'
 };
 ---
-<BaseLayout title={`Проекты — ${siteConfig.name}`} description="Публичные проекты ONLY: инструменты, документация и исследования.">
-  <div class="container page-intro"><p class="eyebrow">Selected work</p><h1>Проекты</h1><p class="lead">Выберите направление. Smart TV открывает проект KIVI, а Privacy — две отдельные страницы проектов Samsung и LG.</p></div>
-  <section class="section"><div class="container">
-    <div class="filter-bar project-tabs" role="tablist" aria-label="Категории проектов">{categories.map((category, index) => <button class="filter-button" role="tab" type="button" data-filter={category} aria-selected={index === 0 ? 'true' : 'false'} aria-controls="project-list">{category}</button>)}</div>
-    <p class="filter-description" id="filter-description">{categoryDescriptions['Все']}</p>
-    <p class="sr-only" id="project-count" aria-live="polite">Показано проектов: {projects.length}</p>
-    <div class="grid-3 project-grid" id="project-list">{projects.map((project, index) => <article class="card project-card" data-category={project.category} data-project-index={index}>
-      {project.previewKind === 'image' ? <img class="project-preview" src={project.preview} alt={project.previewAlt} loading="lazy" width="1200" height="675" /> : <div class="project-preview project-device-preview" aria-label={`Визуальная карточка устройства ${project.previewMeta}`}><span>{project.previewLabel}</span><small>{project.previewMeta}</small><i></i></div>}
-      <div class="project-card-body"><span class="card-kicker">{project.category}</span><h2>{project.title}</h2><p>{project.description}</p><div class="tags">{project.technologies.map(t => <span class="tag">{t}</span>)}</div><p class="preview-note">{project.previewNote}</p><div class="card-footer"><a class="button button-primary" href={`/projects/${project.slug}`}>Открыть проект →</a><a class="project-github-link" href={project.github} target="_blank" rel="noopener noreferrer" aria-label={`GitHub проекта ${project.title}`}>GitHub ↗</a></div></div>
-    </article>)}</div>
-  </div></section>
+
+<BaseLayout
+  title={`Проекты — ${siteConfig.name}`}
+  description="Публичные проекты ONLY: офлайн-приложения, инструменты для Smart TV и руководства по приватности."
+>
+  <div class="container page-intro">
+    <p class="eyebrow">01 — Selected work</p>
+    <h1>Проекты</h1>
+    <p class="lead">
+      Практичные офлайн-инструменты, приложения и руководства по настройке устройств и цифровой приватности.
+    </p>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="projects-toolbar">
+        <div class="filter-bar project-tabs" role="tablist" aria-label="Категории проектов">
+          {categories.map((category, index) => (
+            <button
+              class="filter-button"
+              role="tab"
+              type="button"
+              data-filter={category}
+              aria-selected={index === 0 ? 'true' : 'false'}
+              aria-controls="project-list"
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+        <p class="projects-count" id="project-count" aria-live="polite">
+          Показано проектов: {projects.length}
+        </p>
+      </div>
+
+      <p class="filter-description" id="filter-description">{categoryDescriptions['Все']}</p>
+
+      <div class="projects-showcase-grid" id="project-list">
+        {projects.map((project, index) => (
+          <article
+            class="card project-showcase-card"
+            data-category={project.category}
+            data-project-index={index}
+          >
+            <div class="project-media-frame">
+              {project.previewKind === 'collage' && 'previewGallery' in project && project.previewGallery ? (
+                <div class="project-collage" aria-label={project.previewAlt}>
+                  {project.previewGallery.map((shot: string, shotIndex: number) => (
+                    <img
+                      src={shot}
+                      alt={`${project.title} — экран ${shotIndex + 1}`}
+                      loading="lazy"
+                      class={`collage-shot collage-shot-${shotIndex}`}
+                    />
+                  ))}
+                </div>
+              ) : project.previewKind === 'image' ? (
+                <img
+                  class="project-media-img"
+                  src={project.preview}
+                  alt={project.previewAlt}
+                  loading="lazy"
+                  width="1200"
+                  height="675"
+                />
+              ) : (
+                <div
+                  class="project-media-device"
+                  aria-label={`Визуальная карточка устройства ${project.previewMeta}`}
+                >
+                  <span class="device-os">{project.previewLabel}</span>
+                  <small class="device-model">{project.previewMeta}</small>
+                </div>
+              )}
+            </div>
+
+            <div class="project-showcase-body">
+              <div class="project-meta-row">
+                <span class="project-kicker">{project.category}</span>
+                {'badge' in project && project.badge && (
+                  <span class="project-status-badge">{project.badge}</span>
+                )}
+              </div>
+
+              <h2 class="project-title">{project.title}</h2>
+              <p class="project-desc">{project.description}</p>
+
+              <div class="project-tags">
+                {project.technologies.map((t) => (
+                  <span class="project-tag">{t}</span>
+                ))}
+              </div>
+
+              <div class="project-actions">
+                <a class="project-btn-primary" href={`/projects/${project.slug}`}>
+                  Открыть проект →
+                </a>
+                <a
+                  class="project-btn-secondary"
+                  href={project.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`GitHub проекта ${project.title}`}
+                >
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <aside class="ecosystem-tool-banner" aria-label="Инструменты экосистемы">
+        <div class="ecosystem-tool-copy">
+          <span class="project-kicker">Web Tool · Client-side</span>
+          <h3>Инструменты экосистемы: JSON-конструктор сценариев</h3>
+          <p>
+            Подготовьте список треков, категорий, подсказок и правил для Music Quiz Builder прямо в браузере.
+            Данные не покидают устройство.
+          </p>
+        </div>
+        <a class="project-btn-primary" href="/quiz-builder">
+          Открыть веб-конструктор JSON →
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <style>
+    .projects-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .projects-count {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: #8A949D;
+    }
+
+    .filter-description {
+      margin: 0 0 1.5rem;
+      color: #8A949D;
+      font-size: 0.92rem;
+    }
+
+    .projects-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+
+    .project-showcase-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #121417;
+      border: 1px solid #1C1F22;
+      border-radius: 16px;
+      overflow: hidden;
+      padding: 0;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .project-showcase-card:hover {
+      border-color: rgba(139, 92, 246, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .project-media-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #16191D;
+      border-bottom: 1px solid #1C1F22;
+      overflow: hidden;
+    }
+
+    .project-media-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .project-collage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.14), #16191D 72%);
+    }
+
+    .collage-shot {
+      height: 100%;
+      width: auto;
+      max-width: 30%;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .collage-shot-0 {
+      transform: translateY(4px);
+    }
+
+    .collage-shot-1 {
+      transform: translateY(-4px);
+      z-index: 2;
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
+    .collage-shot-2 {
+      transform: translateY(4px);
+    }
+
+    .project-media-device {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background:
+        linear-gradient(180deg, rgba(139, 92, 246, 0.08), rgba(11, 12, 14, 0.2)),
+        #16191D;
+    }
+
+    .device-os {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #FFFFFF;
+    }
+
+    .device-model {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      color: #8A949D;
+    }
+
+    .project-showcase-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 1.35rem 1.4rem 1.4rem;
+    }
+
+    .project-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .project-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8A949D;
+    }
+
+    .project-status-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+      color: #C7CDD3;
+      background: #1C1F22;
+      border: 1px solid #2A2E33;
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      white-space: nowrap;
+    }
+
+    .project-title {
+      margin: 0 0 0.55rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+
+    .project-desc {
+      margin: 0 0 1rem;
+      color: #C7CDD3;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .project-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .project-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.73rem;
+      color: #C7CDD3;
+      background: #2A2E33;
+      border: 1px solid #353A41;
+      border-radius: 6px;
+      padding: 0.22rem 0.55rem;
+    }
+
+    .project-actions {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .project-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #8B5CF6;
+      color: #FFFFFF;
+      border: 1px solid #8B5CF6;
+      border-radius: 10px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .project-btn-primary:hover,
+    .project-btn-primary:focus-visible {
+      background: #7C3AED;
+      border-color: #7C3AED;
+    }
+
+    .project-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #1C1F22;
+      color: #C7CDD3;
+      border: 1px solid #2A2E33;
+      border-radius: 10px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .project-btn-secondary:hover,
+    .project-btn-secondary:focus-visible {
+      border-color: #8B5CF6;
+      color: #FFFFFF;
+    }
+
+    .ecosystem-tool-banner {
+      margin-top: 2rem;
+      padding: 1.4rem 1.5rem;
+      background: #121417;
+      border: 1px solid #1C1F22;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .ecosystem-tool-copy {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .ecosystem-tool-copy h3 {
+      margin: 0.35rem 0 0.3rem;
+      color: #FFFFFF;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .ecosystem-tool-copy p {
+      margin: 0;
+      color: #8A949D;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 780px) {
+      .projects-showcase-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .project-collage {
+        gap: 0.5rem;
+        padding: 0.65rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .project-showcase-card,
+      .project-btn-primary,
+      .project-btn-secondary {
+        transition: none;
+      }
+
+      .project-showcase-card:hover {
+        transform: none;
+      }
+    }
+  </style>
+
   <script>
-    const descriptions = { 'Все': 'Все три подтверждённых публичных проекта.', 'Smart TV': 'CleanYourTV для KIVI 24H600GR — отдельная полноразмерная карточка.', Privacy: 'Два проекта приватности: Samsung UE32N5300 и LG 43LJ595V-ZD.' };
+    const descriptions: Record<string, string> = {
+      'Все': 'Все публичные проекты, утилиты и руководства.',
+      Software: 'Офлайн-приложения и программные инструменты.',
+      'Smart TV': 'Инструменты настройки и оптимизации Android TV.',
+      Privacy: 'Руководства по приватности, ограничению рекламы и DNS.'
+    };
     const filters = [...document.querySelectorAll<HTMLButtonElement>('.filter-button[data-filter]')];
-    const cards = [...document.querySelectorAll<HTMLElement>('.project-card[data-category]')];
+    const cards = [...document.querySelectorAll<HTMLElement>('.project-showcase-card[data-category]')];
     const count = document.getElementById('project-count');
     const description = document.getElementById('filter-description');
-    const grid = document.getElementById('project-list');
+
     let activeFilter = 'Все';
+
     const render = () => {
       let visible = 0;
-      cards.forEach((card) => { const show = activeFilter === 'Все' || card.dataset.category === activeFilter; card.hidden = !show; if (show) visible += 1; });
-      grid?.classList.toggle('is-single', activeFilter === 'Smart TV');
-      grid?.classList.toggle('is-filtered-grid', activeFilter === 'Privacy');
+      cards.forEach((card) => {
+        const show = activeFilter === 'Все' || card.dataset.category === activeFilter;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
       if (count) count.textContent = `Показано проектов: ${visible}`;
-      if (description) description.textContent = descriptions[activeFilter as keyof typeof descriptions] || '';
+      if (description) description.textContent = descriptions[activeFilter] || '';
     };
-    filters.forEach((filter) => filter.addEventListener('click', () => {
-      activeFilter = filter.dataset.filter || 'Все';
-      filters.forEach((button) => button.setAttribute('aria-selected', String(button === filter)));
-      render();
-    }));
+
+    filters.forEach((filter) => {
+      filter.addEventListener('click', () => {
+        activeFilter = filter.dataset.filter || 'Все';
+        filters.forEach((button) => {
+          button.setAttribute('aria-selected', String(button === filter));
+        });
+        render();
+      });
+    });
+
     render();
   </script>
 </BaseLayout>
