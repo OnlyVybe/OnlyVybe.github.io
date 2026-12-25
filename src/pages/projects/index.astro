@@ -450,42 +450,51 @@ const categoryDescriptions: Record<string, string> = {
       'Smart TV': 'Инструменты настройки и оптимизации Android TV.',
       Privacy: 'Руководства по приватности, ограничению рекламы и DNS.'
     };
-    const filters = [...document.querySelectorAll<HTMLButtonElement>('.filter-button[data-filter]')];
-    const cards = [...document.querySelectorAll<HTMLElement>('.project-showcase-card[data-category]')];
-    const count = document.getElementById('project-count');
-    const description = document.getElementById('filter-description');
 
-    let activeFilter = 'Все';
+    const initProjectFilters = () => {
+      const filters = [...document.querySelectorAll<HTMLButtonElement>('.filter-button[data-filter]')];
+      const cards = [...document.querySelectorAll<HTMLElement>('.project-showcase-card[data-category]')];
+      const count = document.getElementById('project-count');
+      const description = document.getElementById('filter-description');
+      if (!filters.length || !cards.length) return;
 
-    const render = () => {
-      let visible = 0;
-      cards.forEach((card) => {
-        const show = activeFilter === 'Все' || card.dataset.category === activeFilter;
-        if (show) {
-          card.hidden = false;
-          card.removeAttribute('aria-hidden');
-          card.style.removeProperty('display');
-          visible += 1;
-        } else {
-          card.hidden = true;
-          card.setAttribute('aria-hidden', 'true');
-          card.style.setProperty('display', 'none', 'important');
-        }
+      let activeFilter = 'Все';
+
+      const render = () => {
+        let visible = 0;
+        cards.forEach((card) => {
+          const show = activeFilter === 'Все' || card.dataset.category === activeFilter;
+          if (show) {
+            card.hidden = false;
+            card.removeAttribute('aria-hidden');
+            card.style.removeProperty('display');
+            visible += 1;
+          } else {
+            card.hidden = true;
+            card.setAttribute('aria-hidden', 'true');
+            card.style.setProperty('display', 'none', 'important');
+          }
+        });
+        if (count) count.textContent = `Показано проектов: ${visible}`;
+        if (description) description.textContent = descriptions[activeFilter] || '';
+      };
+
+      filters.forEach((filter) => {
+        if (filter.dataset.bound === '1') return;
+        filter.dataset.bound = '1';
+        filter.addEventListener('click', () => {
+          activeFilter = filter.dataset.filter || 'Все';
+          filters.forEach((button) => {
+            button.setAttribute('aria-selected', String(button === filter));
+          });
+          render();
+        });
       });
-      if (count) count.textContent = `Показано проектов: ${visible}`;
-      if (description) description.textContent = descriptions[activeFilter] || '';
+
+      render();
     };
 
-    filters.forEach((filter) => {
-      filter.addEventListener('click', () => {
-        activeFilter = filter.dataset.filter || 'Все';
-        filters.forEach((button) => {
-          button.setAttribute('aria-selected', String(button === filter));
-        });
-        render();
-      });
-    });
-
-    render();
+    initProjectFilters();
+    document.addEventListener('astro:page-load', initProjectFilters);
   </script>
 </BaseLayout>

@@ -5,6 +5,7 @@ import '../styles/responsive-audit.css';
 import '../styles/music-player.css';
 import '../styles/projects.css';
 import '../styles/responsive-projects.css';
+import { ClientRouter } from 'astro:transitions';
 import { siteConfig, socialLinks } from '../data/site';
 import SpaceBackground from '../components/SpaceBackground.astro';
 const { title = siteConfig.title, description = siteConfig.description, pathname = Astro.url.pathname } = Astro.props;
@@ -32,13 +33,18 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
       image: new URL(siteConfig.avatar, siteConfig.url).toString(), description: siteConfig.description
     })} />
     <title>{title}</title>
+    <ClientRouter />
     <script is:inline>
-      const saved = localStorage.getItem('only-theme');
-      if (saved) document.documentElement.dataset.theme = saved;
+      const applySavedTheme = () => {
+        const saved = localStorage.getItem('only-theme');
+        if (saved) document.documentElement.dataset.theme = saved;
+      };
+      applySavedTheme();
+      document.addEventListener('astro:after-swap', applySavedTheme);
     </script>
   </head>
   <body>
-    <SpaceBackground />
+    <SpaceBackground transition:persist="space-bg" />
     <header class="site-header">
       <div class="container nav-shell">
         <div class="nav-capsule">
@@ -66,7 +72,7 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
       </div>
     </header>
     <main><slot /></main>
-    <aside class="music-player" aria-label="Музыкальный плеер">
+    <aside class="music-player" transition:persist="music-player" aria-label="Музыкальный плеер">
       <img class="music-cover" src={siteConfig.avatar} width="48" height="48" alt="Обложка Dreamsphere 7" />
       <div class="music-meta"><strong>Dreamsphere 7</strong><span>Sascha Ende</span></div>
       <button class="music-toggle" id="music-toggle" type="button" aria-label="Воспроизвести Dreamsphere 7" aria-pressed="false">▶</button>
@@ -74,19 +80,66 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
     </aside>
     <footer class="site-footer"><div class="container footer-inner"><span>© {new Date().getFullYear()} ONLY / OnlyVybe</span><div class="footer-links"><a href="/privacy">Privacy</a><a href="/credits">Credits</a></div></div></footer>
     <script is:inline>
-      const themeButton = document.getElementById('theme-toggle');
-      themeButton?.addEventListener('click', () => { const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = next; localStorage.setItem('only-theme', next); });
-      const dropdownToggles = [...document.querySelectorAll('[data-dropdown-toggle]')];
-      const closeDropdowns = (except) => dropdownToggles.forEach((button) => { const menu = document.getElementById(button.dataset.dropdownToggle); if (menu !== except) { button.setAttribute('aria-expanded', 'false'); if (menu) menu.hidden = true; } });
-      dropdownToggles.forEach((button) => button.addEventListener('click', (event) => { event.stopPropagation(); const menu = document.getElementById(button.dataset.dropdownToggle); const open = button.getAttribute('aria-expanded') !== 'true'; closeDropdowns(menu); button.setAttribute('aria-expanded', String(open)); if (menu) menu.hidden = !open; }));
-      document.addEventListener('click', (event) => { if (!event.target.closest('.nav-dropdown')) closeDropdowns(); });
-      document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeDropdowns(); });
-      const audio = document.getElementById('only-audio');
-      const musicToggle = document.getElementById('music-toggle');
-      const musicCover = document.querySelector('.music-cover');
-      const savedTime = Number(localStorage.getItem('only-music-time') || '0');
-      const savedPlaying = localStorage.getItem('only-music-playing') === 'true';
-      if (audio) {
+      const bindHeaderControls = () => {
+        const themeButton = document.getElementById('theme-toggle');
+        if (themeButton && themeButton.dataset.bound !== '1') {
+          themeButton.dataset.bound = '1';
+          themeButton.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem('only-theme', next);
+          });
+        }
+        const dropdownToggles = [...document.querySelectorAll('[data-dropdown-toggle]')];
+        const closeDropdowns = (except) => dropdownToggles.forEach((button) => {
+          const menu = document.getElementById(button.dataset.dropdownToggle);
+          if (menu !== except) { button.setAttribute('aria-expanded', 'false'); if (menu) menu.hidden = true; }
+        });
+        dropdownToggles.forEach((button) => {
+          if (button.dataset.bound === '1') return;
+          button.dataset.bound = '1';
+          button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const menu = document.getElementById(button.dataset.dropdownToggle);
+            const open = button.getAttribute('aria-expanded') !== 'true';
+            closeDropdowns(menu);
+            button.setAttribute('aria-expanded', String(open));
+            if (menu) menu.hidden = !open;
+          });
+        });
+      };
+
+      const bindGlobalOnce = () => {
+        if (window.__onlyGlobalBound) return;
+        window.__onlyGlobalBound = true;
+        document.addEventListener('click', (event) => {
+          if (!event.target.closest('.nav-dropdown')) {
+            document.querySelectorAll('[data-dropdown-toggle]').forEach((button) => {
+              const menu = document.getElementById(button.dataset.dropdownToggle);
+              button.setAttribute('aria-expanded', 'false');
+              if (menu) menu.hidden = true;
+            });
+          }
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            document.querySelectorAll('[data-dropdown-toggle]').forEach((button) => {
+              const menu = document.getElementById(button.dataset.dropdownToggle);
+              button.setAttribute('aria-expanded', 'false');
+              if (menu) menu.hidden = true;
+            });
+          }
+        });
+      };
+
+      const bindMusicPlayer = () => {
+        const audio = document.getElementById('only-audio');
+        const musicToggle = document.getElementById('music-toggle');
+        const musicCover = document.querySelector('.music-cover');
+        if (!audio || audio.dataset.bound === '1') return;
+        audio.dataset.bound = '1';
+        const savedTime = Number(localStorage.getItem('only-music-time') || '0');
+        const savedPlaying = localStorage.getItem('only-music-playing') === 'true';
         audio.volume = 0.12;
         audio.addEventListener('loadedmetadata', () => { if (savedTime > 0 && savedTime < audio.duration) audio.currentTime = savedTime; });
         audio.addEventListener('timeupdate', () => localStorage.setItem('only-music-time', String(audio.currentTime)));
@@ -97,10 +150,21 @@ const github = socialLinks.find((link) => link.label === 'GitHub');
         window.addEventListener('pointerdown', tryAutoplay, { once: true });
         window.addEventListener('keydown', tryAutoplay, { once: true });
         if (savedPlaying) audio.play().catch(() => {});
-      }
+      };
 
+      const initOnlyLayout = () => {
+        bindGlobalOnce();
+        bindHeaderControls();
+        bindMusicPlayer();
+      };
+      initOnlyLayout();
+      document.addEventListener('astro:page-load', initOnlyLayout);
     </script>
     <style is:global>
+      html,
+      body {
+        background-color: #0B0C0E !important;
+      }
       @media (min-width: 901px) {
         .nav-mobile-only,
         .nav-lines-button,
